@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Name That Tune Controller</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      background: #1e293b;
+      padding: 24px;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 500px;
+      text-align: center;
+    }
+    .timer { font-size: 3rem; font-weight: bold; color: #6366f1; margin: 15px 0; }
+    .btn {
+      padding: 10px 20px;
+      margin: 5px;
+      border: none;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+      background: #6366f1;
+      color: white;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    select, input {
+      width: 100%;
+      padding: 8px;
+      margin: 8px 0;
+      background: #0f172a;
+      color: white;
+      border: 1px solid #334155;
+      border-radius: 6px;
+    }
+    #player-holder { position: absolute; left: -9999px; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <h2>Name That Tune Host</h2>
+  
+  <label for="track-select">Select Track:</label>
+  <select id="track-select" onchange="cueSelectedTrack()"></select>
+
+  <div style="text-align: left; margin: 10px 0;">
+    <label><input type="checkbox" id="random-start" checked> Random Start Position (15s–60s)</label>
+  </div>
+
+  <div class="timer" id="timer-display">30.0</div>
+  <div id="status" style="color: #94a3b8; margin-bottom: 15px;">Loading YouTube API...</div>
+
+  <button class="btn" id="play-btn" disabled onclick="startClip()">Play 30s Clip</button>
+  <button class="btn" id="pause-btn" disabled onclick="stopClip()">Pause / Stop</button>
+</div>
+
+<!-- Offscreen YouTube Player -->
+<div id="player-holder"><div id="yt-player"></div></div>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+  let player;
+  let timerInterval;
+  let timeRemaining = 30;
+  let isPlaying = false;
+
+  const tracks = [
+    { id: 'gA-5nUUceP8', title: "Friends Theme" },
+    { id: 'hS8P99m-gSg', title: "Game of Thrones Theme" },
+    { id: '6xKWiCMKKJg', title: "Pokémon Theme" }
+  ];
+
+  // Populate Dropdown
+  const sel = document.getElementById('track-select');
+  tracks.forEach((t, i) => {
+    sel.innerHTML += `<option value="${i}">${t.title}</option>`;
+  });
+
+  function onYouTubeIframeAPIReady() {
+    player = new YT.Player('yt-player', {
+      height: '200',
+      width: '200',
+      videoId: tracks[0].id,
+      playerVars: { 'controls': 0, 'autoplay': 0 },
+      events: {
+        'onReady': () => {
+          document.getElementById('status').textContent = 'Ready to play!';
+          document.getElementById('play-btn').disabled = false;
+          document.getElementById('pause-btn').disabled = false;
+        },
+        'onStateChange': onPlayerStateChange
+      }
+    });
+  }
+
+  function cueSelectedTrack() {
+    stopClip();
+    const index = sel.value;
+    player.cueVideoById(tracks[index].id);
+    document.getElementById('status').textContent = 'Track cued.';
+  }
+
+  function getStartSeconds() {
+    if (document.getElementById('random-start').checked) {
+      return Math.floor(Math.random() * (60 - 15 + 1)) + 15;
+    }
+    return 0;
+  }
+
+  function startClip() {
+    stopClip();
+    const startSec = getStartSeconds();
+    
+    // Cue first, then play
+    const track = tracks[sel.value];
+    player.seekTo(startSec, true);
+    player.playVideo();
+
+    document.getElementById('status').textContent = `Playing from second ${startSec}...`;
+  }
+
+  function onPlayerStateChange(event) {
+    // Only start timer when video ACTUALLY begins playing audio
+    if (event.data === YT.PlayerState.PLAYING && !isPlaying) {
+      isPlaying = true;
+      timeRemaining = 30;
+      
+      const startTime = Date.now();
+      timerInterval = setInterval(() => {
+        const elapsed = (Date.now() - startTime) / 1000;
+        timeRemaining = Math.max(0, 30 - elapsed);
+        document.getElementById('timer-display').textContent = timeRemaining.toFixed(1);
+
+        if (timeRemaining <= 0) {
+          stopClip();
+        }
+      }, 100);
+    }
+  }
+
+  function stopClip() {
+    isPlaying = false;
+    if (timerInterval) clearInterval(timerInterval);
+    if (player && player.pauseVideo) player.pauseVideo();
+    document.getElementById('timer-display').textContent = '30.0';
+    document.getElementById('status').textContent = 'Stopped.';
+  }
+</script>
+</body>
+</html>
