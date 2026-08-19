@@ -1,6 +1,6 @@
 import random
 import subprocess
-import yt-dlp
+import yt_dlp
 
 PLAYLIST_URL = "https://www.youtube.com/playlist?list=PLDIoUOhQQPlXr63I_vwF9GD8sAKh77dWU"
 
@@ -11,7 +11,7 @@ def get_playlist_videos(url):
         "extract_flat": True,  # Fetch metadata fast without loading full video details
         "skip_download": True,
     }
-    with yt-dlp.YoutubeDL(ydl_opts) as ydl:
+    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(url, download=False)
         return info.get("entries", [])
 
@@ -31,7 +31,7 @@ def play_random_30s_clip(playlist_url):
 
     # 2. Get exact duration and streaming URL of the selected video
     ydl_opts = {"format": "bestaudio/best"}
-    with yt-dlp.YoutubeDL(ydl_opts) as ydl:
+    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(video_url, download=False)
         duration = info.get("duration", 0)
         stream_url = info.get("url")
