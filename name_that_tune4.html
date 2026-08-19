@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Name That Tune - Host & Player Console</title>
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --card-border: #334155;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --accent: #10b981;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Header */
+    header {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #818cf8, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .view-toggle {
+      display: flex;
+      gap: 8px;
+      background: var(--bg-color);
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+    }
+
+    .toggle-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .toggle-btn.active {
+      background: var(--primary);
+      color: white;
+    }
+
+    /* Main Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Timer & Controls */
+    .timer-container {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .timer-bar-bg {
+      flex-grow: 1;
+      height: 12px;
+      background: var(--bg-color);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .timer-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--accent);
+      transition: width 0.1s linear, background-color 0.3s;
+    }
+
+    .timer-text {
+      font-size: 1.25rem;
+      font-weight: 700;
+      min-width: 45px;
+    }
+
+    .audio-controls {
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn:hover { background: var(--primary-hover); }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-secondary { background: var(--bg-color); border: 1px solid var(--card-border); color: var(--text-main); }
+    .btn-secondary:hover { background: #1e293b; }
+    .btn-danger { background: var(--danger); }
+
+    /* Form Fields */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    input[type="text"], input[type="url"] {
+      background: var(--bg-color);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 1rem;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--primary);
+    }
+
+    /* Scoreboard & Log */
+    .score-display {
+      text-align: center;
+      padding: 16px;
+      background: var(--bg-color);
+      border-radius: 8px;
+    }
+
+    .score-num {
+      font-size: 2.5rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .log-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 250px;
+      overflow-y: auto;
+    }
+
+    .log-item {
+      background: var(--bg-color);
+      padding: 10px;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Host Panel Features */
+    .host-only { display: none; }
+    .host-active .host-only { display: flex; }
+    .host-active .player-only { display: none; }
+
+    .track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .track-item {
+      background: var(--bg-color);
+      padding: 12px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 1px solid transparent;
+    }
+
+    .track-item.active {
+      border-color: var(--primary);
+    }
+
+    /* Answer Result Feedback */
+    .feedback {
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .feedback.show { display: block; }
+    .feedback.success { background: rgba(16, 185, 129, 0.2); border: 1px solid var(--accent); color: #6ee7b7; }
+  </style>
+</head>
+<body>
+
+<div class="container" id="app">
+  <!-- Header -->
+  <header>
+    <h1>🎵 Name That Tune</h1>
+    <div class="view-toggle">
+      <button class="toggle-btn active" id="btn-player-mode" onclick="setViewMode('player')">Player View</button>
+      <button class="toggle-btn" id="btn-host-mode" onclick="setViewMode('host')">Host Mode</button>
+    </div>
+  </header>
+
+  <!-- Main Game Dashboard -->
+  <div class="grid">
+    <!-- Left Column: Audio & Submission Controls -->
+    <div class="card">
+      <h2>Game Arena</h2>
+      
+      <!-- Audio Player Controls -->
+      <div class="timer-container">
+        <div class="timer-text" id="timer-display">30s</div>
+        <div class="timer-bar-bg">
+          <div class="timer-bar-fill" id="timer-bar"></div>
+        </div>
+      </div>
+
+      <div class="audio-controls">
+        <button class="btn" id="btn-play" onclick="playCurrentClip()">▶ Play 30s Clip</button>
+        <button class="btn btn-secondary" onclick="pauseClip()">⏸ Pause</button>
+        <button class="btn btn-secondary host-only" onclick="playRandomTrack()">🔀 Random Clip</button>
+      </div>
+
+      <audio id="audio-element"></audio>
+
+      <!-- Player Answer Form -->
+      <div class="player-only">
+        <div class="form-group">
+          <label for="input-song">Song Title (100% Max Points)</label>
+          <input type="text" id="input-song" placeholder="Enter song title...">
+        </div>
+
+        <div class="form-group">
+          <label for="input-artist">Artist (75% Max Points)</label>
+          <input type="text" id="input-artist" placeholder="Enter artist name...">
+        </div>
+
+        <div class="form-group">
+          <label for="input-show">TV Show / Source (50% Max Points - Theme Songs Only)</label>
+          <input type="text" id="input-show" placeholder="Enter show name if applicable...">
+        </div>
+
+        <button class="btn" style="width: 100%; justify-content: center;" id="btn-submit" onclick="submitGuess()">Submit Guess</button>
+      </div>
+
+      <div class="feedback" id="feedback-box"></div>
+
+      <!-- Host Controls (Reveals & Navigation) -->
+      <div class="host-only" style="flex-direction: column; gap: 12px; border-top: 1px solid var(--card-border); pt: 16px;">
+        <h3>Host Tools</h3>
+        <p><strong>Current Active Track:</strong> <span id="host-current-track-name">None Selected</span></p>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn btn-secondary" onclick="revealAnswer()">👁 Reveal Answer to All</button>
+          <button class="btn btn-secondary" onclick="nextTrack()">⏭ Next Track</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Scoreboard & Tracks -->
+    <div class="card">
+      <!-- Player Scorecard -->
+      <div class="player-only">
+        <h3>Scoreboard</h3>
+        <div class="score-display">
+          <div class="score-num" id="total-score">0</div>
+          <div style="color: var(--text-muted); font-size: 0.875rem;">Total Points</div>
+        </div>
+        
+        <h4 style="margin-top: 12px;">Round History</h4>
+        <ul class="log-list" id="round-log">
+          <!-- Dynamically populated -->
+        </ul>
+      </div>
+
+      <!-- Host Track Manager -->
+      <div class="host-only" style="flex-direction: column; gap: 12px;">
+        <h3>Playlist Tracks</h3>
+        <div class="track-list" id="playlist-container">
+          <!-- Dynamically populated -->
+        </div>
+
+        <h4 style="margin-top: 12px;">Add Custom Song</h4>
+        <div class="form-group"><input type="text" id="add-title" placeholder="Song Title"></div>
+        <div class="form-group"><input type="text" id="add-artist" placeholder="Artist"></div>
+        <div class="form-group"><input type="text" id="add-show" placeholder="Show Name (Optional)"></div>
+        <div class="form-group"><input type="url" id="add-url" placeholder="Audio Preview Stream URL (.mp3)"></div>
+        <button class="btn btn-secondary" onclick="addCustomTrack()">+ Add Track</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Game State & Default Track Data
+  let playlist = [
+    {
+      id: 1,
+      title: "I'll Be There for You",
+      artist: "The Rembrandts",
+      show: "Friends",
+      url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+    },
+    {
+      id: 2,
+      title: "Main Title",
+      artist: "Ramin Djawadi",
+      show: "Game of Thrones",
+      url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"
+    },
+    {
+      id: 3,
+      title: "Gotta Catch 'Em All",
+      artist: "Jason Paige",
+      show: "Pokemon",
+      url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3"
+    }
+  ];
+
+  let currentTrackIndex = 0;
+  let timerInterval = null;
+  let timeLeft = 30;
+  let totalScore = 0;
+  let isPlaying = false;
+
+  const audioEl = document.getElementById('audio-element');
+
+  // Initialization
+  window.onload = () => {
+    loadTrack(0);
+    renderPlaylist();
+  };
+
+  function setViewMode(mode) {
+    const appContainer = document.getElementById('app');
+    const playerBtn = document.getElementById('btn-player-mode');
+    const hostBtn = document.getElementById('btn-host-mode');
+
+    if (mode === 'host') {
+      appContainer.classList.add('host-active');
+      hostBtn.classList.add('active');
+      playerBtn.classList.remove('active');
+    } else {
+      appContainer.classList.remove('host-active');
+      playerBtn.classList.add('active');
+      hostBtn.classList.remove('active');
+    }
+  }
+
+  function loadTrack(index) {
+    if (index < 0 || index >= playlist.length) return;
+    currentTrackIndex = index;
+    audioEl.src = playlist[index].url;
+    document.getElementById('host-current-track-name').innerText = 
+      `${playlist[index].title} - ${playlist[index].artist} (${playlist[index].show || 'N/A'})`;
+    resetTimer();
+    renderPlaylist();
+  }
+
+  // Audio & Timer Functions
+  function playCurrentClip() {
+    audioEl.play();
+    isPlaying = true;
+    startTimer();
+  }
+
+  function pauseClip() {
+    audioEl.pause();
+    isPlaying = false;
+    clearInterval(timerInterval);
+  }
+
+  function playRandomTrack() {
+    const randomIndex = Math.floor(Math.random() * playlist.length);
+    loadTrack(randomIndex);
+    playCurrentClip();
+  }
+
+  function startTimer() {
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      if (timeLeft > 0) {
+        timeLeft -= 0.1;
+        updateTimerUI();
+      } else {
+        pauseClip();
+        timeLeft = 0;
+        updateTimerUI();
+      }
+    }, 100);
+  }
+
+  function resetTimer() {
+    clearInterval(timerInterval);
+    timeLeft = 30;
+    updateTimerUI();
+  }
+
+  function updateTimerUI() {
+    const display = document.getElementById('timer-display');
+    const bar = document.getElementById('timer-bar');
+    
+    display.innerText = `${Math.ceil(timeLeft)}s`;
+    const percent = (timeLeft / 30) * 100;
+    bar.style.width = `${percent}%`;
+
+    if (percent < 25) bar.style.backgroundColor = 'var(--danger)';
+    else if (percent < 50) bar.style.backgroundColor = 'var(--warning)';
+    else bar.style.backgroundColor = 'var(--accent)';
+  }
+
+  // Fuzzy Answer Validation & Tiered Point Calculation
+  function matches(input, target) {
+    if (!input || !target) return false;
+    const cleanInput = input.trim().toLowerCase();
+    const cleanTarget = target.trim().toLowerCase();
+    return cleanInput.length > 2 && cleanTarget.includes(cleanInput);
+  }
+
+  function submitGuess() {
+    pauseClip();
+    
+    const track = playlist[currentTrackIndex];
+    const songInput = document.getElementById('input-song').value;
+    const artistInput = document.getElementById('input-artist').value;
+    const showInput = document.getElementById('input-show').value;
+
+    const timeRatio = timeLeft / 30; // Speed Decay Multiplier
+
+    let pointsAwarded = 0;
+    let matchBreakdown = [];
+
+    // Base values: Song (1000), Artist (750), Show (500)
+    if (matches(songInput, track.title)) {
+      const pts = Math.round(1000 * timeRatio);
+      pointsAwarded += pts;
+      matchBreakdown.push(`Song Title (+${pts} pts)`);
+    }
+
+    if (matches(artistInput, track.artist)) {
+      const pts = Math.round(750 * timeRatio);
+      pointsAwarded += pts;
+      matchBreakdown.push(`Artist (+${pts} pts)`);
+    }
+
+    if (track.show && matches(showInput, track.show)) {
+      const pts = Math.round(500 * timeRatio);
+      pointsAwarded += pts;
+      matchBreakdown.push(`Show Name (+${pts} pts)`);
+    }
+
+    // Update total score & display feedback
+    totalScore += pointsAwarded;
+    document.getElementById('total-score').innerText = totalScore.toLocaleString();
+
+    const feedbackEl = document.getElementById('feedback-box');
+    feedbackEl.className = 'feedback show success';
+    
+    if (pointsAwarded > 0) {
+      feedbackEl.innerHTML = `<strong>Correct!</strong> Awarded <strong>${pointsAwarded} pts</strong> for speed & accuracy: ${matchBreakdown.join(', ')}.`;
+    } else {
+      feedbackEl.className = 'feedback show';
+      feedbackEl.style.background = 'rgba(239, 68, 68, 0.2)';
+      feedbackEl.style.color = '#fca5a5';
+      feedbackEl.innerHTML = `<strong>No match!</strong> Check your spelling or try again next round.`;
+    }
+
+    // Log round results
+    const logList = document.getElementById('round-log');
+    const logItem = document.createElement('li');
+    logItem.className = 'log-item';
+    logItem.innerHTML = `<span>Round ${track.id}: ${track.title}</span> <strong>+${pointsAwarded}</strong>`;
+    logList.prepend(logItem);
+
+    // Disable submission button until next track
+    document.getElementById('btn-submit').disabled = true;
+  }
+
+  function nextTrack() {
+    document.getElementById('btn-submit').disabled = false;
+    document.getElementById('feedback-box').className = 'feedback';
+    document.getElementById('input-song').value = '';
+    document.getElementById('input-artist').value = '';
+    document.getElementById('input-show').value = '';
+
+    const nextIdx = (currentTrackIndex + 1) % playlist.length;
+    loadTrack(nextIdx);
+  }
+
+  function revealAnswer() {
+    const track = playlist[currentTrackIndex];
+    alert(`Correct Answer:\nSong: ${track.title}\nArtist: ${track.artist}\nShow: ${track.show || 'N/A'}`);
+  }
+
+  // Host Playlist Functions
+  function renderPlaylist() {
+    const container = document.getElementById('playlist-container');
+    container.innerHTML = '';
+
+    playlist.forEach((track, index) => {
+      const item = document.createElement('div');
+      item.className = `track-item ${index === currentTrackIndex ? 'active' : ''}`;
+      item.innerHTML = `
+        <div>
+          <strong>${track.title}</strong><br>
+          <small style="color: var(--text-muted);">${track.artist} ${track.show ? '• ' + track.show : ''}</small>
+        </div>
+        <button class="btn btn-secondary" onclick="loadTrack(${index})" style="padding: 4px 8px; font-size: 0.8rem;">Select</button>
+      `;
+      container.appendChild(item);
+    });
+  }
+
+  function addCustomTrack() {
+    const title = document.getElementById('add-title').value;
+    const artist = document.getElementById('add-artist').value;
+    const show = document.getElementById('add-show').value;
+    const url = document.getElementById('add-url').value;
+
+    if (!title || !artist || !url) {
+      alert('Please fill out Song Title, Artist, and Audio Stream URL.');
+      return;
+    }
+
+    playlist.push({
+      id: playlist.length + 1,
+      title,
+      artist,
+      show,
+      url
+    });
+
+    renderPlaylist();
+    document.getElementById('add-title').value = '';
+    document.getElementById('add-artist').value = '';
+    document.getElementById('add-show').value = '';
+    document.getElementById('add-url').value = '';
+  }
+</script>
+</body>
+</html>
